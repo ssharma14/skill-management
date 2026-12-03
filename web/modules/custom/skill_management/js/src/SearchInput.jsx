@@ -14,8 +14,12 @@ export default function SearchInput({ onSelect }) {
         return;
       }
       fetch(apiUrl(`api/skills?search=${encodeURIComponent(q)}`))
-        .then(r => r.json())
-        .then(setResults);
+        .then(r => (r.ok ? r.json() : []))
+        .then((items) => {
+          setResults(items);
+          setFocused(0);
+        })
+        .catch(() => setResults([]));
     }, 250);
     return () => clearTimeout(handler);
   }, [q]);

@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import SearchInput from './SearchInput';
-import { apiUrl } from './apiBase';
+import { apiUrl, apiPost } from './apiBase';
 
-export default function App({ userId }) {
+export default function App() {
   const [selected, setSelected] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -10,7 +10,7 @@ export default function App({ userId }) {
   useEffect(() => {
     const loadSavedSkills = async () => {
       try {
-        const response = await fetch(apiUrl(`api/user-skills?user_id=${userId}`));
+        const response = await fetch(apiUrl('api/user-skills'), { credentials: 'same-origin' });
         if (response.ok) {
           const skills = await response.json();
           // Add showExperience: false to all loaded skills
@@ -28,7 +28,7 @@ export default function App({ userId }) {
     };
 
     loadSavedSkills();
-  }, [userId]);
+  }, []);
 
   const addSkill = (skill) => {
     if (selected.find(s => s.id === skill.id)) return;
@@ -41,11 +41,26 @@ export default function App({ userId }) {
     }]);
   };
 
-  const removeSkill = (id) => setSelected(selected.filter(s => s.id !== id));
+  const removeSkill = async (skill) => {
+    // Skills that were never saved only exist on this page.
+    if (skill.saved || skill.savedBefore) {
+      try {
+        const { ok } = await apiPost(`api/user-skills/${skill.id}/delete`);
+        if (!ok) {
+          showToast(`Failed to remove ${skill.name}`, 'error');
+          return;
+        }
+      } catch (error) {
+        showToast(`Failed to remove ${skill.name}`, 'error');
+        return;
+      }
+    }
+    setSelected((current) => current.filter(s => s.id !== skill.id));
+  };
 
   const toggleExperience = (id) => {
     setSelected(selected.map(s =>
-      s.id === id ? { ...s, showExperience: !s.showExperience, saved: false } : s
+      s.id === id ? { ...s, showExperience: !s.showExperience, savedBefore: s.savedBefore || s.saved, saved: false } : s
     ));
   };
 
@@ -62,7 +77,7 @@ export default function App({ userId }) {
   const updateExperience = (id, field, value) => {
     setSelected(selected.map(s => {
       if (s.id === id) {
-        const updated = { ...s, [field]: value, saved: false };
+        const updated = { ...s, [field]: value, savedBefore: s.savedBefore || s.saved, saved: false };
         // Recalculate level when experience or unit changes
         if (updated.experience && updated.experience > 0) {
           updated.level = calculateLevel(parseFloat(updated.experience), updated.unit);
@@ -83,43 +98,26 @@ export default function App({ userId }) {
 
   const saveSkill = async (skill) => {
     // Validate experience
-    if (!skill.experience || skill.experience === '' || skill.experience < 0) {
-      showToast('Please enter a valid experience value', 'error');
+    const experience = Number(skill.experience);
+    if (skill.experience === '' || !Number.isInteger(experience) || experience < 0) {
+      showToast('Please enter a whole number of years or months', 'error');
       return;
     }
 
-    const payload = {
-      user_id: userId,
-      skills: [{
-        id: skill.id,
-        experience: parseInt(skill.experience, 10),
-        unit: skill.unit,
-        level: skill.level
-      }]
-    };
-
-    console.log('Saving skill:', payload);
-
     try {
-      const response = await fetch(apiUrl('api/user-skills/save'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+      const { ok, data: result } = await apiPost('api/user-skills/save', {
+        skills: [{ id: skill.id, experience, unit: skill.unit }],
       });
 
-      console.log('Response status:', response.status);
-      const result = await response.json();
-      console.log('Response data:', result);
-
-      if (response.ok) {
-        // Mark skill as saved and hide experience input
-        setSelected(selected.map(s =>
-          s.id === skill.id ? { ...s, saved: true, showExperience: false } : s
+      if (ok) {
+        // Use the server's copy (it works out the level) and hide the input
+        const savedSkill = (result.skills || [])[0] || {};
+        setSelected((current) => current.map(s =>
+          s.id === skill.id ? { ...s, ...savedSkill, saved: true, showExperience: false } : s
         ));
 
         showToast(`${skill.name} saved successfully!`);
       } else {
-        console.error('Save failed:', result);
         showToast(`Failed to save: ${result.error || 'Unknown error'}`, 'error');
       }
     } catch (error) {
@@ -173,9 +171,9 @@ export default function App({ userId }) {
                   }}
                   onMouseEnter={(e) => e.target.style.color = '#991b1b'}
                   onMouseLeave={(e) => e.target.style.color = '#dc2626'}
-                  onClick={(e) => { e.preventDefault(); removeSkill(s.id); }}
+                  onClick={(e) => { e.preventDefault(); removeSkill(s); }}
                 >
-                  <span style={{ fontSize: '20px' }}>+</span> Remove
+                  <span style={{ fontSize: '20px' }} aria-hidden="true">×</span> Remove
                 </a>
               </div>
 
@@ -203,6 +201,7 @@ export default function App({ userId }) {
                   <input
                     type="number"
                     min="0"
+                    step="1"
                     placeholder="Enter experience"
                     value={s.experience}
                     onChange={e => updateExperience(s.id, 'experience', e.target.value)}

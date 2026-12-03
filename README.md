@@ -4,7 +4,7 @@ A Drupal-based skill management system that allows users to track and manage the
 
 ## Overview
 
-This project provides a comprehensive skill management solution built on Drupal 11.2.7. It enables users to search, select, and track their skills along with their experience in each skill area. The system automatically calculates proficiency levels based on the experience duration.
+This project provides a comprehensive skill management solution built on Drupal 11.4. It enables users to search, select, and track their skills along with their experience in each skill area. The system automatically calculates proficiency levels based on the experience duration.
 
 ## Features
 
@@ -22,7 +22,7 @@ This project provides a comprehensive skill management solution built on Drupal 
 
 ## Technical Stack
 
-- **Drupal Version**: 11.2.7
+- **Drupal Version**: 11.4
 - **PHP**: 8.3+ (required for Drupal 11)
 - **Frontend**: React (for the skill selector interface)
 - **Database**: MySQL/MariaDB (standard Drupal database)
@@ -58,9 +58,10 @@ The core functionality is provided by the `skill_management` custom module locat
 ### Key Components
 
 1. **SkillApiController**: REST API endpoints for skill operations
-   - `GET /api/skills`: Search skills
-   - `GET /api/user-skills`: Retrieve user's saved skills
-   - `POST /api/user-skills/save`: Save user skill with experience
+   - `GET /api/skills?search=...`: Search skills
+   - `GET /api/user-skills`: The current visitor's saved skills
+   - `POST /api/user-skills/save`: Save skills with experience
+   - `POST /api/user-skills/{id}/delete`: Remove a saved skill
 
 2. **UserSkill Entity**: Custom content entity for storing user-skill relationships
 
@@ -99,6 +100,11 @@ The core functionality is provided by the `skill_management` custom module locat
    ../vendor/bin/drush cr
    ```
 
+### Updating an existing site
+
+After pulling changes, run `composer install`, then
+`vendor/bin/drush updb -y && vendor/bin/drush cr`.
+
 ## Usage
 
 1. Navigate to any page where the Skill Selector block is placed
@@ -110,32 +116,39 @@ The core functionality is provided by the `skill_management` custom module locat
 
 ## API Endpoints
 
+The user-skill endpoints always act on the current visitor; there is no
+`user_id` parameter. Logged-in users' skills are saved in the database.
+Anonymous visitors (the public demo) get their own list, kept in their
+session. The proficiency level is worked out on the server from the
+experience.
+
 ### Search Skills
 ```
-GET /api/skills?query=javascript
+GET /api/skills?search=javascript
 ```
 
-### Get User Skills
+### Get the current visitor's skills
 ```
-GET /api/user-skills?user_id=1
+GET /api/user-skills
 ```
 
-### Save User Skill
+### Save skills
 ```
 POST /api/user-skills/save
 Content-Type: application/json
+X-CSRF-Token: <token from /session/token>
 
 {
-  "user_id": 1,
   "skills": [
-    {
-      "id": 123,
-      "experience": 36,
-      "unit": "months",
-      "level": "advanced"
-    }
+    { "id": 123, "experience": 36, "unit": "months" }
   ]
 }
+```
+
+### Remove a saved skill
+```
+POST /api/user-skills/123/delete
+X-CSRF-Token: <token from /session/token>
 ```
 
 ## Development

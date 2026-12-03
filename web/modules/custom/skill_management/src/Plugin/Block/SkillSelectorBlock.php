@@ -13,11 +13,17 @@ use Drupal\Core\Block\BlockBase;
  * )
  */
 class SkillSelectorBlock extends BlockBase {
+
+  /**
+   * {@inheritdoc}
+   */
   public function build() {
-    $user = \Drupal::currentUser();
-    $build = [];
-    $build['#markup'] = '<div id="skill-selector-root" data-user-id="' . $user->id() . '"></div>';
-    $build['#attached']['library'][] = 'skill_management/skill_selector';
-    return $build;
+    // The markup is the same for every visitor: the app asks the API for the
+    // current visitor's skills, so the block can be cached for everyone.
+    return [
+      '#markup' => '<div id="skill-selector-root"></div>',
+      '#attached' => ['library' => ['skill_management/skill_selector']],
+    ];
   }
+
 }

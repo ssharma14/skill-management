@@ -10,10 +10,6 @@ class SkillPageController extends ControllerBase {
    * Main skill management page.
    */
   public function main() {
-    // Get the current user ID
-    $current_user = \Drupal::currentUser();
-    $user_id = $current_user->id();
-
     // Build the page using Drupal's render array
     $build = [
       '#type' => 'html_tag',
@@ -38,10 +34,9 @@ class SkillPageController extends ControllerBase {
       'react_root' => [
         '#type' => 'html_tag',
         '#tag' => 'div',
-        '#attributes' => [
-          'id' => 'skill-selector-root',
-          'data-user-id' => $user_id,
-        ],
+        // No user id in the markup: the page is cached and shared between
+        // visitors, and the app asks the API for the current visitor's skills.
+        '#attributes' => ['id' => 'skill-selector-root'],
       ],
     ];
 

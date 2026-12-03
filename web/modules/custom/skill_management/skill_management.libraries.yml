@@ -3,8 +3,8 @@ skill_selector:
     theme:
       css/skill-selector.css: {}
   js:
-    https://unpkg.com/react@18/umd/react.production.min.js: { type: external, attributes: { crossorigin: anonymous } }
-    https://unpkg.com/react-dom@18/umd/react-dom.production.min.js: { type: external, attributes: { crossorigin: anonymous } }
+    # React is bundled into this file by webpack (see js/src), so it isn't
+    # loaded separately from a CDN.
     js/dist/skill_selector_app.js: {}
   dependencies:
     - core/drupal

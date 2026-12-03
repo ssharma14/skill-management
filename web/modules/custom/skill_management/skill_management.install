@@ -1,0 +1,25 @@
+<?php
+
+/**
+ * @file
+ * Install and update functions for the Skill Management module.
+ */
+
+/**
+ * Delete skills saved under the anonymous user (uid 0).
+ *
+ * Anonymous visitors used to share one list stored as uid 0, so everyone saw
+ * and changed each other's skills. Each anonymous visitor now has their own
+ * list in their session, so the shared rows are no longer used.
+ */
+function skill_management_update_10001() {
+  $storage = \Drupal::entityTypeManager()->getStorage('user_skill');
+  $ids = $storage->getQuery()
+    ->accessCheck(FALSE)
+    ->condition('user_id', 0)
+    ->execute();
+  if ($ids) {
+    $storage->delete($storage->loadMultiple($ids));
+  }
+  return t('Deleted @count shared anonymous skill entries.', ['@count' => count($ids)]);
+}

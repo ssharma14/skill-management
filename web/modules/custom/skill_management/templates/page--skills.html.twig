@@ -1,22 +1,13 @@
-<!DOCTYPE html>
-<html{{ html_attributes }}>
-<head>
-    <head-placeholder token="{{ placeholder_token }}">
-    <title>{{ head_title|safe_join(' | ') }}</title>
-    <css-placeholder token="{{ placeholder_token }}">
-    <js-placeholder token="{{ placeholder_token }}">
-</head>
-<body{{ attributes }}>
-    <a href="#main-content" class="visually-hidden focusable">
-        {{ 'Skip to main content'|t }}
-    </a>
-    {{ page_top }}
-    <div id="page-wrapper">
-        <main role="main" id="main-content">
-            {{ page.content }}
-        </main>
-    </div>
-    {{ page_bottom }}
-    <js-bottom-placeholder token="{{ placeholder_token }}">
-</body>
-</html>
+{#
+/**
+ * @file
+ * Minimal page template for /skills: just the main content, without the
+ * theme's header, sidebars and footer. The <html>, <head> and <body> tags
+ * come from html.html.twig, so they must not be repeated here.
+ */
+#}
+<div id="page-wrapper">
+  <main role="main" id="main-content">
+    {{ page.content }}
+  </main>
+</div>

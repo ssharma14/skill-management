@@ -30,3 +30,12 @@ npm-debug.log*
 *~
 *.swp
 *.swo
+
+# Composer binary (install Composer instead of committing it)
+composer.phar
+
+# Database dumps and archives
+*.sql
+*.sql.gz
+*.tar.gz
+*.zip
