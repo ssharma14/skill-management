@@ -39,3 +39,6 @@ composer.phar
 *.sql.gz
 *.tar.gz
 *.zip
+
+# PHP error log written by the host
+error_log
